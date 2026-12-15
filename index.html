@@ -271,6 +271,40 @@
   li:nth-child(5n+5) .tn{color:#5e9a00}
   li.active + li button{border-top-color:transparent}
 
+  /* ---------- 스페셜 트랙 ---------- */
+  li.special{margin-top:10px}
+  li.special::before{
+    content:"✦ SPECIAL TRACK ✦";display:block;text-align:center;margin:0 0 8px;
+    font-family:Montserrat,sans-serif;font-size:10px;font-weight:800;letter-spacing:.3em;color:#c98a00;
+  }
+  li.special button,li + li.special button{
+    position:relative;overflow:hidden;border-top:none;border-radius:14px;
+    background:linear-gradient(100deg,#fff4d6 0%,#ffe9f1 100%);
+    box-shadow:0 0 0 1.5px #ffd76a inset;
+  }
+  li.special button::after{ /* 반짝 지나가는 빛 */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) no-repeat;
+    background-size:250% 100%;background-position:160% 0;
+    animation:spshine 4.5s ease-in-out infinite;
+  }
+  @keyframes spshine{0%,60%{background-position:160% 0}90%,100%{background-position:-60% 0}}
+  li.special.active button{box-shadow:0 0 0 2px #f2b705 inset}
+  li.special .tn{display:grid;place-items:center}
+  .bell{width:22px;height:22px;fill:#f2b705;stroke:#fff;stroke-width:1.6;paint-order:stroke;
+    transform-origin:50% 8%;animation:ring 2.8s ease-in-out infinite;filter:drop-shadow(0 1px 1.5px rgba(180,120,0,.35))}
+  .bell .bow{fill:#e0414f}
+  li.special.playing .bell{animation-duration:.9s}
+  @keyframes ring{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(16deg)}70%{transform:rotate(-13deg)}78%{transform:rotate(9deg)}86%{transform:rotate(-5deg)}93%{transform:rotate(2deg)}}
+  .sp-badge{
+    display:inline-block;vertical-align:2px;margin-left:6px;
+    font-family:Montserrat,sans-serif;font-size:9px;font-weight:800;letter-spacing:.14em;color:#fff;
+    background:linear-gradient(90deg,#f2b705,#f6a43c);border-radius:5px;padding:2px 6px 2px 7px;
+    box-shadow:0 0 0 1.5px #fff;
+  }
+  .now .no.special{background:linear-gradient(90deg,#ffd76a,#f6a43c);color:#2b2230}
+  @media (prefers-reduced-motion:reduce){.bell,li.special button::after{animation:none}}
+
   .eq{display:flex;gap:2px;align-items:flex-end;height:14px;opacity:0}
   .eq i{display:block;width:3px;border-radius:2px;height:4px;background:var(--koyo)}
   .eq i:nth-child(2){background:var(--nino)}
@@ -501,6 +535,8 @@ const TRACKS = [
   { id: "Uyu678DFpAs", title: "HEART SPACE", sub: "HEART ver. · SKOSHISM" },
   { id: "fKrSn2dYPSE", title: "トロイメライ", sub: "SKOSHISM" },
   { id: "yuQ01P-iZ9s", title: "HEART SPACE", sub: "SPACE ver. · SKOSHISM" },
+  // 스페셜 트랙: special: true 를 붙이면 번호 대신 종 아이콘 + SPECIAL 라벨로 표시돼요
+  { id: "N9GLYpWjN78", title: "TO MY STAR",  sub: "Christmas Special · SKOSHISM", special: true },
 ];
 
 /* ---------- state ---------- */
@@ -515,7 +551,10 @@ const pad = n => String(n + 1).padStart(2, "0");
 const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
 const ytUrl = id => "https://www.youtube.com/watch?v=" + id;
 
-$("trackTag").textContent = TRACKS.length + " TRACKS";
+{
+  const normal = TRACKS.filter(t => !t.special).length, extra = TRACKS.length - normal;
+  $("trackTag").textContent = normal + " TRACKS" + (extra ? " + SPECIAL" : "");
+}
 
 /* 유튜브 규정: 자동 재생(다음 곡 자동 넘김)은 플레이어가 화면에 절반 이상 보일 때만 */
 if ("IntersectionObserver" in window) {
@@ -526,15 +565,20 @@ if ("IntersectionObserver" in window) {
 }
 
 /* ---------- track list ---------- */
+const BELL = '<svg class="bell" viewBox="0 0 24 24" aria-label="스페셜 트랙" role="img">' +
+  '<path d="M12 2.6c.7 0 1.2.5 1.2 1.2v.5c2.9.6 4.8 3.1 4.8 6.1v3.5l1.8 2.5c.4.6 0 1.4-.7 1.4H5c-.7 0-1.1-.8-.7-1.4L6 13.9v-3.5c0-3 1.9-5.5 4.8-6.1v-.5c0-.7.5-1.2 1.2-1.2Z"/>' +
+  '<circle cx="12" cy="20.2" r="2"/><path class="bow" d="M12 3.2 8.6 1.4c-.6-.3-1.2.3-.9.9l1 1.8-1 1.8c-.3.6.3 1.2.9.9L12 5Zm0 0 3.4-1.8c.6-.3 1.2.3.9.9l-1 1.8 1 1.8c.3.6-.3 1.2-.9.9L12 5Z"/></svg>';
+
 function renderList() {
   const ol = $("list");
   ol.innerHTML = "";
   TRACKS.forEach((t, i) => {
     const li = document.createElement("li");
+    if (t.special) li.classList.add("special");
     li.innerHTML =
       `<button type="button">
-         <span class="tn">${pad(i)}</span>
-         <span><span class="tt"></span><span class="ts"></span>${t.blocked ? '<span class="tb">YouTube에서만 재생 가능</span>' : ""}</span>
+         <span class="tn">${t.special ? BELL : pad(i)}</span>
+         <span><span class="tt"></span>${t.special ? '<span class="sp-badge">SPECIAL</span>' : ""}<span class="ts"></span>${t.blocked ? '<span class="tb">YouTube에서만 재생 가능</span>' : ""}</span>
          <span class="eq"><i></i><i></i><i></i></span>
        </button>`;
     li.querySelector(".tt").textContent = t.title;
@@ -554,7 +598,8 @@ function markActive() {
 }
 function showNow() {
   const t = TRACKS[current];
-  $("nowNo").textContent = "TRACK " + pad(current);
+  $("nowNo").textContent = t.special ? "★ SPECIAL TRACK" : "TRACK " + pad(current);
+  $("nowNo").classList.toggle("special", !!t.special);
   $("nowTitle").textContent = t.title;
   $("nowSub").textContent = t.sub;
   $("ytLink").href = ytUrl(t.id);
