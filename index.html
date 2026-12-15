@@ -822,12 +822,12 @@ const snow = (() => {
   addEventListener("resize", resize);
   resize();
 
-  const target = () => (reduce ? 18 : Math.round(Math.min(80, W * H / 9000)));
+  const target = () => (reduce ? 18 : Math.round(Math.min(78, W * H / 9300)));
   const rand = (a, b) => a + Math.random() * (b - a);
 
   function spawn(top) {
     const r = Math.random();
-    const kind = r < .45 ? "flake" : r < .75 ? "dot" : "spark";
+    const kind = r < .466 ? "flake" : r < .87 ? "dot" : "spark";   // 눈송이 : 눈알갱이 : 반짝이 ≈ 45 : 39 : 12.5
     parts.push({
       kind,
       x: rand(0, W), y: top ? rand(-H, 0) : -20,
@@ -842,22 +842,33 @@ const snow = (() => {
 
   function flake(p) {
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-    ctx.strokeStyle = p.col; ctx.lineWidth = 1.6; ctx.lineCap = "round";
-    ctx.shadowColor = "rgba(255,255,255,.95)"; ctx.shadowBlur = 4;
-    for (let i = 0; i < 6; i++) {
-      ctx.rotate(Math.PI / 3);
+    ctx.lineCap = "round";
+    const arms = () => {
       ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.lineTo(0, -p.s);
-      ctx.moveTo(0, -p.s * .55); ctx.lineTo(-p.s * .28, -p.s * .8);
-      ctx.moveTo(0, -p.s * .55); ctx.lineTo(p.s * .28, -p.s * .8);
-      ctx.stroke();
-    }
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+        const P = (x, y) => [x * c - y * s, x * s + y * c];
+        let q;
+        q = P(0, 0); ctx.moveTo(q[0], q[1]); q = P(0, -p.s); ctx.lineTo(q[0], q[1]);
+        q = P(0, -p.s * .55); ctx.moveTo(q[0], q[1]); q = P(-p.s * .28, -p.s * .8); ctx.lineTo(q[0], q[1]);
+        q = P(0, -p.s * .55); ctx.moveTo(q[0], q[1]); q = P(p.s * .28, -p.s * .8); ctx.lineTo(q[0], q[1]);
+      }
+    };
+    /* 1) 노란 네온 빛 번짐 */
+    arms();
+    ctx.strokeStyle = "rgba(255,226,120,.9)"; ctx.lineWidth = 3.4;
+    ctx.shadowColor = "rgba(255,214,90,1)"; ctx.shadowBlur = 14;
+    ctx.stroke(); ctx.stroke();
+    /* 2) 하늘색 눈송이 본체 */
+    ctx.strokeStyle = "#7fc8f2"; ctx.lineWidth = 1.7;
+    ctx.shadowColor = "rgba(255,240,170,.95)"; ctx.shadowBlur = 5;
+    ctx.stroke();
     ctx.restore();
   }
   function dot(p) {
     ctx.save();
-    ctx.fillStyle = "#fff"; ctx.shadowColor = p.col; ctx.shadowBlur = 6;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.shadowColor = p.col; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill(); ctx.fill();
     ctx.restore();
   }
   function spark(p, t) {
@@ -865,11 +876,11 @@ const snow = (() => {
     const s = p.s * (.7 + .5 * a);
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * .3);
     ctx.globalAlpha *= a;
-    ctx.fillStyle = "#ffd76a"; ctx.shadowColor = "rgba(255,200,60,.9)"; ctx.shadowBlur = 8;
+    ctx.fillStyle = "#ffd76a"; ctx.shadowColor = "rgba(255,196,40,1)"; ctx.shadowBlur = 16;
     ctx.beginPath();
     ctx.moveTo(0, -s * 2); ctx.quadraticCurveTo(0, 0, s * 2, 0);
     ctx.quadraticCurveTo(0, 0, 0, s * 2); ctx.quadraticCurveTo(0, 0, -s * 2, 0);
-    ctx.quadraticCurveTo(0, 0, 0, -s * 2); ctx.fill();
+    ctx.quadraticCurveTo(0, 0, 0, -s * 2); ctx.fill(); ctx.fill();
     ctx.restore();
   }
 
