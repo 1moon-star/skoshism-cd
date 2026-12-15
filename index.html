@@ -339,6 +339,11 @@
   @keyframes starspin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.stars svg{animation:none}}
 
+  /* ---------- 스페셜 트랙 전용 눈·반짝이 레이어 ---------- */
+  #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50;
+    opacity:0;transition:opacity 1.2s ease}
+  #snow.on{opacity:1}
+
   footer{text-align:center;font-size:10.5px;line-height:1.7;color:var(--gray);margin-top:30px}
   footer .logo{font-family:Montserrat,sans-serif;font-weight:800;letter-spacing:.3em;font-size:10px;margin-bottom:4px;color:var(--ink-soft)}
 </style>
@@ -522,6 +527,8 @@
   </footer>
 </div>
 
+<canvas id="snow" aria-hidden="true"></canvas>
+
 <script>
 /* =========================================================
    트랙 목록 — 곡을 추가/수정하려면 여기만 고치면 돼요.
@@ -674,6 +681,7 @@ function setPlaying(p) {
     : '<path d="M8 5v14l11-7z"/>';
   $("playBtn").setAttribute("aria-label", p ? "일시정지" : "재생");
   markActive();
+  snow.set(p && !!TRACKS[current].special);
 }
 
 /* ---------- progress ---------- */
@@ -798,6 +806,110 @@ window.onYouTubeIframeAPIReady = function () {
     }
   });
 };
+
+/* ---------- 스페셜 트랙: 눈송이 & 반짝이 ---------- */
+const snow = (() => {
+  const cv = $("snow"), ctx = cv.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, dpr = 1, parts = [], on = false, raf = null, last = 0, offTimer = null;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener("resize", resize);
+  resize();
+
+  const target = () => (reduce ? 18 : Math.round(Math.min(80, W * H / 9000)));
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function spawn(top) {
+    const r = Math.random();
+    const kind = r < .45 ? "flake" : r < .75 ? "dot" : "spark";
+    parts.push({
+      kind,
+      x: rand(0, W), y: top ? rand(-H, 0) : -20,
+      s: kind === "flake" ? rand(5, 11) : kind === "dot" ? rand(1.6, 3.4) : rand(3, 6),
+      vy: (kind === "spark" ? rand(14, 32) : rand(22, 55)) * (reduce ? .5 : 1),
+      sway: rand(10, 28), ph: rand(0, 6.28), fr: rand(.4, 1.1),
+      rot: rand(0, 6.28), vr: rand(-.8, .8),
+      tw: rand(0, 6.28),
+      col: ["#9fd3f0", "#f6b3cb", "#c8b6f0"][Math.floor(Math.random() * 3)],
+    });
+  }
+
+  function flake(p) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.strokeStyle = p.col; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(255,255,255,.95)"; ctx.shadowBlur = 4;
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(0, -p.s);
+      ctx.moveTo(0, -p.s * .55); ctx.lineTo(-p.s * .28, -p.s * .8);
+      ctx.moveTo(0, -p.s * .55); ctx.lineTo(p.s * .28, -p.s * .8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function dot(p) {
+    ctx.save();
+    ctx.fillStyle = "#fff"; ctx.shadowColor = p.col; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+  function spark(p, t) {
+    const a = .45 + .55 * Math.abs(Math.sin(t * 2.2 + p.tw));
+    const s = p.s * (.7 + .5 * a);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * .3);
+    ctx.globalAlpha *= a;
+    ctx.fillStyle = "#ffd76a"; ctx.shadowColor = "rgba(255,200,60,.9)"; ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 2); ctx.quadraticCurveTo(0, 0, s * 2, 0);
+    ctx.quadraticCurveTo(0, 0, 0, s * 2); ctx.quadraticCurveTo(0, 0, -s * 2, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -s * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    const t = now / 1000;
+    if (on) while (parts.length < target()) spawn(false);
+    ctx.clearRect(0, 0, W, H);
+    parts = parts.filter(p => p.y < H + 30);
+    for (const p of parts) {
+      p.y += p.vy * dt;
+      p.x += Math.sin(t * p.fr + p.ph) * p.sway * dt;
+      p.rot += p.vr * dt;
+      ctx.globalAlpha = 1;
+      if (p.kind === "flake") flake(p); else if (p.kind === "dot") dot(p); else spark(p, t);
+    }
+    /* 유튜브 영상 창 위는 가리지 않도록 비워 둠 */
+    const sr = $("screen").getBoundingClientRect();
+    if (sr.bottom > 0 && sr.top < H) ctx.clearRect(sr.left - 2, sr.top - 2, sr.width + 4, sr.height + 4);
+
+    if (on || parts.length) raf = requestAnimationFrame(frame);
+    else { raf = null; ctx.clearRect(0, 0, W, H); }
+  }
+
+  return {
+    set(v) {
+      if (v === on) return;
+      on = v;
+      clearTimeout(offTimer);
+      if (on) {
+        cv.classList.add("on");
+        if (!parts.length) for (let i = 0; i < target() * .6; i++) spawn(true);
+        if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+      } else {
+        /* 새로 내리지 않고, 남은 눈이 내려간 뒤 서서히 사라짐 */
+        offTimer = setTimeout(() => { if (!on) cv.classList.remove("on"); }, 2500);
+      }
+    }
+  };
+})();
 
 /* ---------- init ---------- */
 renderList();
