@@ -28,7 +28,7 @@
     --robo:#b4ff1a;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{min-height:100%}
+  html,body{min-height:100%;overflow-x:hidden;overflow-x:clip;max-width:100%}
   body{
     font-family:"Noto Sans KR","Noto Sans JP",system-ui,sans-serif;
     color:var(--ink);
@@ -43,7 +43,7 @@
   .bg svg{position:absolute;width:140%;left:-20%}
   .bg .r1{top:8%;opacity:.5}
   .bg .r2{bottom:4%;opacity:.4;transform:scaleX(-1)}
-  .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 16px 44px}
+  .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 16px 44px;overflow-x:clip}
 
   /* ---------- 상단 도트 밴드 ---------- */
   .dots{
@@ -328,7 +328,7 @@
   .yt-link svg{width:14px;height:14px;fill:currentColor}
 
   /* ---------- 멤버 컬러 별 (페이지 곳곳에 둥실둥실) ---------- */
-  .stars{position:absolute;inset:0;pointer-events:none;z-index:4}
+  .stars{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
   .stars svg{position:absolute;filter:drop-shadow(0 2px 3px rgba(150,80,110,.18));
     animation:starfloat var(--d,4s) ease-in-out infinite var(--dl,0s)}
   .stars svg.spin{animation:starfloat var(--d,4s) ease-in-out infinite var(--dl,0s),starspin 9s linear infinite}
