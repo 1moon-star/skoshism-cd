@@ -837,6 +837,7 @@ const snow = (() => {
       rot: rand(0, 6.28), vr: rand(-.8, .8),
       tw: rand(0, 6.28),
       col: ["#9fd3f0", "#f6b3cb", "#c8b6f0"][Math.floor(Math.random() * 3)],
+      white: Math.random() < .5,   // 눈송이: 절반은 하늘색, 절반은 흰색
     });
   }
 
@@ -854,15 +855,20 @@ const snow = (() => {
         q = P(0, -p.s * .55); ctx.moveTo(q[0], q[1]); q = P(p.s * .28, -p.s * .8); ctx.lineTo(q[0], q[1]);
       }
     };
-    /* 1) 노란 네온 빛 번짐 */
+    /* 1) 하늘빛 도는 흰색 네온 */
     arms();
-    ctx.strokeStyle = "rgba(255,226,120,.9)"; ctx.lineWidth = 3.4;
-    ctx.shadowColor = "rgba(255,214,90,1)"; ctx.shadowBlur = 14;
+    ctx.strokeStyle = "rgba(214,238,255,.95)"; ctx.lineWidth = 3.2;
+    ctx.shadowColor = "rgba(160,215,250,1)"; ctx.shadowBlur = 12;
     ctx.stroke(); ctx.stroke();
-    /* 2) 하늘색 눈송이 본체 */
-    ctx.strokeStyle = "#7fc8f2"; ctx.lineWidth = 1.7;
-    ctx.shadowColor = "rgba(255,240,170,.95)"; ctx.shadowBlur = 5;
-    ctx.stroke();
+    /* 2) 눈송이 본체: 하늘색 또는 흰색 */
+    ctx.shadowColor = "rgba(225,244,255,1)"; ctx.shadowBlur = 4;
+    if (p.white) {
+      ctx.strokeStyle = "#a6d6f4"; ctx.lineWidth = 2.6; ctx.stroke();   // 흰 눈송이가 밝은 배경에서도 보이도록 얇은 하늘색 테
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
+    } else {
+      ctx.strokeStyle = "#7fc8f2"; ctx.lineWidth = 1.7; ctx.stroke();
+    }
     ctx.restore();
   }
   function dot(p) {
